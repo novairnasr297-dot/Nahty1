@@ -140,7 +140,7 @@
             <form id="t-login-form">
               <div class="field">
                 <label>${t("email_lbl")}</label>
-                <input class="input" type="email" name="identifier" id="t-email" placeholder="eman@queenofmath.com" required>
+                <input class="input" type="email" name="identifier" id="t-email" placeholder="email@example.com" required>
               </div>
               <div class="field">
                 <label>${t("password")}</label>
@@ -148,24 +148,12 @@
               </div>
               <button class="btn btn-primary btn-lg" style="width:100%;margin-top:6px" type="submit">${t("enter_dashboard")}</button>
             </form>
-            <div class="demo-box">
-              <strong>${t("default_login")}</strong><br>
-              ${t("email_lbl")}: <code>eman@queenofmath.com</code><br>
-              ${t("password")}: <code>Queen2026!</code>
-              <div style="margin-top:8px">
-                <button type="button" class="btn btn-gold btn-sm" id="fill-demo-t">${t("autofill_demo")}</button>
-              </div>
-            </div>
           </div>
         </div>
       </div>
     `;
 
     document.getElementById("t-auth-lang").onclick = () => { toggleLang(); renderAuth(); };
-    document.getElementById("fill-demo-t").onclick = () => {
-      document.getElementById("t-email").value = "eman@queenofmath.com";
-      document.getElementById("t-pw").value = "Queen2026!";
-    };
     document.getElementById("t-login-form").onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
