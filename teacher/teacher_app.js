@@ -90,7 +90,7 @@
       api.get("/api/teacher/submissions"),
       api.get("/api/announcements"),
       api.get("/api/settings/public"),
-      api.get("/api/teacher/ai/config").catch(() => ({ configured: false, model: "gemini-2.5-flash" }))
+      Promise.resolve(null)
     ]);
     state.dashboard = dash;
     state.exams = exRes.exams || [];
@@ -190,7 +190,6 @@
       { id: "dashboard", icon: "📊", label: t("t_nav_dashboard") },
       { id: "exams", icon: "📝", label: t("t_nav_exams"), badge: state.exams.length || "" },
       { id: "builder", icon: "➕", label: t("t_nav_builder") },
-      { id: "ai", icon: "🤖", label: t("t_nav_ai"), badge: state.aiConfig?.configured ? "ON" : "AI" },
       { id: "grades", icon: "✅", label: t("t_nav_grades"), badge: pendingCount || "", badgeDanger: pendingCount > 0 },
       { id: "students", icon: "🎓", label: t("t_nav_students"), badge: state.students.length || "" },
       { id: "announcements", icon: "📢", label: t("t_nav_announcements") },
@@ -271,7 +270,6 @@
     if (state.page === "dashboard") renderDashboard(body);
     else if (state.page === "exams") renderExamsPage(body);
     else if (state.page === "builder") renderBuilderPage(body);
-    else if (state.page === "ai") renderAiAgentPage(body);
     else if (state.page === "grades") renderGradesPage(body);
     else if (state.page === "students") renderStudentsPage(body);
     else if (state.page === "announcements") renderAnnouncementsPage(body);
@@ -325,7 +323,6 @@
         </div>
         <div class="quick-actions">
           <button class="btn btn-gold" id="qa-new-exam">${t("new_exam")}</button>
-          <button class="btn ai-badge" id="qa-ai-gen">${t("ai_generate_short")}</button>
           <button class="btn btn-outline" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.3)" id="qa-record-grade">${t("record_manual_grade")}</button>
           <button class="btn btn-outline" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.3)" id="qa-add-student">${t("add_student")}</button>
         </div>
@@ -442,7 +439,6 @@
     );
 
     document.getElementById("qa-new-exam").onclick = () => { state.editingExam = newEmptyExam(); state.page = "builder"; render(); };
-    document.getElementById("qa-ai-gen").onclick = () => { state.page = "ai"; render(); };
     document.getElementById("qa-record-grade").onclick = () => openRecordGradeModal();
     document.getElementById("qa-add-student").onclick = () => openStudentModal(null);
     document.getElementById("go-grades").onclick = () => { state.page = "grades"; render(); };
@@ -462,7 +458,6 @@
           </select>
         </div>
         <div class="toolbar-group">
-          <button class="btn ai-badge" id="btn-go-ai-ex">${t("ai_generate_short")}</button>
           <button class="btn btn-outline" id="btn-new-offline">${t("new_offline_exam")}</button>
           <button class="btn btn-gold" id="btn-new-exam">${t("new_online_exam")}</button>
         </div>
@@ -516,7 +511,6 @@
     `;
 
     document.getElementById("ex-grade-filter").onchange = (e) => { state.gradeFilter = e.target.value; renderExamsPage(body); };
-    document.getElementById("btn-go-ai-ex").onclick = () => { state.page = "ai"; render(); };
     document.getElementById("btn-new-exam").onclick = () => { state.editingExam = newEmptyExam("online"); state.page = "builder"; render(); };
     document.getElementById("btn-new-offline").onclick = () => { state.editingExam = newEmptyExam("offline"); state.page = "builder"; render(); };
     body.querySelectorAll("[data-status-sel]").forEach(sel => {
@@ -653,7 +647,6 @@
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
               <h3 style="margin:0;font-size:1.08rem;font-weight:900">❓ الأسئلة (${ex.questions.length})</h3>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <button class="btn ai-badge btn-sm" id="go-ai-from-builder">${t("ai_generate_short")}</button>
                 <button class="btn btn-primary btn-sm" id="add-mcq">+ ${t("mcq")}</button>
                 <button class="btn btn-outline btn-sm" id="add-tf">+ ${t("tf")}</button>
                 <button class="btn btn-gold btn-sm" id="add-essay">+ ${t("essay")}</button>
@@ -785,7 +778,6 @@
     if (rv) rv.onchange = e => ex.allowReview = e.target.checked;
 
     const addQ = (type) => { ex.questions.push(newEmptyQuestion(type)); renderBuilderPage(body); };
-    const gab = document.getElementById("go-ai-from-builder"); if (gab) gab.onclick = () => { state.page = "ai"; render(); };
     const am = document.getElementById("add-mcq"); if (am) am.onclick = () => addQ("mcq");
     const at = document.getElementById("add-tf"); if (at) at.onclick = () => addQ("tf");
     const ae = document.getElementById("add-essay"); if (ae) ae.onclick = () => addQ("essay");
@@ -1048,7 +1040,6 @@
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
                     <strong>${isEn() ? "Q" : "س"}${i + 1}: ${esc(q.text)}</strong>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                      ${q.type === "essay" ? `<button type="button" class="btn ai-badge btn-sm" data-ai-suggest="${esc(q.id)}">${t("ai_suggest_btn")}</button>` : ""}
                       <label style="font-size:0.8rem;font-weight:800">${isEn() ? "Score:" : "الدرجة:"}</label>
                       <input class="input" type="number" min="0" max="${q.marks}" step="0.5" style="width:74px;padding:5px 8px" data-gm-score="${esc(q.id)}" value="${sc.earned ?? 0}">
                       <span style="font-size:0.84rem;font-weight:700">/ ${q.marks}</span>
@@ -1075,56 +1066,12 @@
           <textarea class="textarea" id="gm-feedback" placeholder="مثال: أحسنتِ يا بطلة! ركزي فقط في خطوة التحليل...">${esc(sub.teacherFeedback || "")}</textarea>
         </div>
       `, `
-        ${!isOffline && qs.some(q => q.type === "essay") ? `<button class="btn ai-badge" id="gm-ai-all" style="margin-inline-end:auto">${t("ai_grade_this_btn")}</button>` : ""}
         <button class="btn btn-outline" onclick="document.getElementById('modal-root').innerHTML=''">${t("cancel")}</button>
         <button class="btn btn-gold" id="gm-save">💾 ${isEn() ? "Save & Publish Grade" : "حفظ واعتماد الدرجة"}</button>
       `, true);
       renderMath(modalRoot());
 
-      modalRoot().querySelectorAll("[data-ai-suggest]").forEach(btn => {
-        btn.onclick = async () => {
-          const qid = btn.dataset.aiSuggest;
-          const q = qs.find(x => x.id === qid);
-          if (!q) return;
-          const oldTxt = btn.textContent;
-          btn.disabled = true;
-          btn.textContent = isEn() ? "Thinking..." : "جاري التصحيح...";
-          try {
-            const res = await api.post("/api/teacher/ai/grade-question", {
-              questionText: q.text,
-              modelAnswer: q.modelAnswer || "",
-              maxMarks: q.marks,
-              studentAnswer: (q.studentAnswer && q.studentAnswer.text) || "",
-              lang: getLang()
-            });
-            const scEl = modalRoot().querySelector(`[data-gm-score="${qid}"]`);
-            const ntEl = modalRoot().querySelector(`[data-gm-note="${qid}"]`);
-            if (scEl) scEl.value = res.earned;
-            if (ntEl) ntEl.value = res.note || "";
-            toast(isEn() ? `AI suggested ${res.earned}/${q.marks}` : `اقترح الذكاء الاصطناعي ${res.earned} / ${q.marks}`);
-          } catch (err) { toast(err.message, "bad"); }
-          finally { btn.disabled = false; btn.textContent = oldTxt; }
-        };
-      });
 
-      const gmAiAll = document.getElementById("gm-ai-all");
-      if (gmAiAll) {
-        gmAiAll.onclick = async () => {
-          gmAiAll.disabled = true;
-          gmAiAll.textContent = isEn() ? "AI Grading..." : "جاري تصحيح المقالي...";
-          try {
-            await api.post(`/api/teacher/ai/grade-submission/${encodeURIComponent(subId)}`, { lang: getLang() });
-            closeModal();
-            await loadAllData();
-            toast(isEn() ? "AI graded & published!" : "تم تصحيح المقالي بالذكاء الاصطناعي ونشر الدرجة فوراً! 🤖");
-            render();
-          } catch (err) {
-            toast(err.message, "bad");
-            gmAiAll.disabled = false;
-            gmAiAll.textContent = t("ai_grade_this_btn");
-          }
-        };
-      }
 
       document.getElementById("gm-save").onclick = async () => {
         try {
@@ -1214,315 +1161,6 @@
     };
   }
 
-  // ==================== AI AGENT ASSISTANT PAGE ====================
-
-  function renderAiAgentPage(body) {
-    const cfg = state.aiConfig || {};
-    const pendingSubs = state.submissions.filter(s => s.status === "pending_review");
-    const grades = state.settings.grades || [];
-    const gen = state.aiGenerated;
-
-    body.innerHTML = `
-      <div class="quick-banner math-pattern" style="background:linear-gradient(125deg,#1e1b4b,var(--teal-900) 58%,var(--teal-700))">
-        <div>
-          <h2>${t("ai_title")}</h2>
-          <p>${t("ai_subtitle")}</p>
-        </div>
-        <span class="badge ${cfg.configured ? "badge-ok" : "badge-warn"}" style="font-size:0.86rem;padding:7px 14px">
-          ${cfg.configured ? t("ai_connected") : t("ai_not_connected")}
-        </span>
-      </div>
-
-      <div class="t-grid">
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">${t("ai_gen_card")}</h3>
-          </div>
-
-          <div class="dropzone" id="ai-dropzone">
-            <div style="font-size:2.2rem;margin-bottom:6px">📎</div>
-            <strong style="display:block;margin-bottom:4px">${t("ai_upload_hint")}</strong>
-            <small style="color:var(--ink-muted)">PNG, JPG, WEBP, PDF, TXT, CSV</small>
-            <input type="file" id="ai-file-input" multiple accept="image/*,.pdf,.txt,.csv,.md" hidden>
-          </div>
-          ${state.aiFiles.length ? `
-            <div class="file-chip-list">
-              ${state.aiFiles.map((f, i) => `
-                <div class="file-chip">
-                  <span>${f.mimeType.startsWith("image/") ? "🖼️" : f.mimeType.includes("pdf") ? "📕" : "📄"} ${esc(f.name)}</span>
-                  <button type="button" class="btn btn-ghost btn-sm" style="padding:1px 6px" data-rm-aifile="${i}">✕</button>
-                </div>
-              `).join("")}
-            </div>
-          ` : ""}
-
-          <div class="field" style="margin-top:16px">
-            <label>${t("ai_prompt_lbl")}</label>
-            <textarea class="textarea" id="ai-prompt" placeholder="${isEn() ? "e.g. Create a trigonometry quiz on the unit circle with step-by-step solutions..." : "مثال: اعملي امتحان على المصفوفات والمحددات أو استخرج الأسئلة من الصورة المرفقة مع الحل النموذجي..."}"></textarea>
-          </div>
-
-          <div class="input-row">
-            <div class="field">
-              <label>${t("grade_level")}</label>
-              <select class="select" id="ai-grade">${grades.map(g => `<option value="${esc(g)}">${esc(tGrade(g))}</option>`).join("")}</select>
-            </div>
-            <div class="field">
-              <label>${t("ai_q_count")}</label>
-              <input class="input" type="number" id="ai-count" min="1" max="25" value="5">
-            </div>
-          </div>
-
-          <div class="input-row">
-            <div class="field">
-              <label>${t("ai_difficulty")}</label>
-              <select class="select" id="ai-diff">
-                <option value="easy">${t("ai_diff_easy")}</option>
-                <option value="medium" selected>${t("ai_diff_med")}</option>
-                <option value="hard">${t("ai_diff_hard")}</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>${t("ai_out_lang")}</label>
-              <select class="select" id="ai-outlang">
-                <option value="ar" ${getLang() === "ar" ? "selected" : ""}>العربية</option>
-                <option value="en" ${getLang() === "en" ? "selected" : ""}>English</option>
-              </select>
-            </div>
-          </div>
-
-          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px;font-size:0.88rem;font-weight:700">
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="ai-t-mcq" checked> ${t("mcq")}</label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="ai-t-tf" checked> ${t("tf")}</label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="ai-t-essay" checked> ${t("essay")}</label>
-          </div>
-
-          <button class="btn ai-badge btn-lg" style="width:100%" id="ai-gen-btn" ${state.aiBusy ? "disabled" : ""}>
-            ${state.aiBusy ? (isEn() ? "⏳ Generating questions with AI..." : "⏳ جاري تحليل الملف وتوليد الأسئلة بالذكاء الاصطناعي...") : t("ai_generate_btn")}
-          </button>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:18px">
-          <div class="card">
-            <div class="card-header"><h3 class="card-title">${t("ai_settings_card")}</h3></div>
-            <div class="field">
-              <label>${t("ai_api_key")}</label>
-              <input class="input" type="password" dir="ltr" id="ai-key-inp" value="${esc(cfg.apiKeyMasked || "")}" placeholder="AIzaSy...">
-              <small>${isEn() ? "Get a free key from" : "احصلي على مفتاح مجاني من"} <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--teal-700);font-weight:800;text-decoration:underline">Google AI Studio</a></small>
-            </div>
-            <div class="field">
-              <label>${t("ai_model")}</label>
-              <select class="select" dir="ltr" id="ai-model-sel">
-                <option value="gemini-2.5-flash" ${cfg.model === "gemini-2.5-flash" ? "selected" : ""}>gemini-2.5-flash (Recommended)</option>
-                <option value="gemini-2.5-pro" ${cfg.model === "gemini-2.5-pro" ? "selected" : ""}>gemini-2.5-pro (Best Math Reasoning)</option>
-                <option value="gemini-2.0-flash" ${cfg.model === "gemini-2.0-flash" ? "selected" : ""}>gemini-2.0-flash</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>${t("ai_tone")}</label>
-              <input class="input" id="ai-tone-inp" value="${esc(cfg.gradingTone || "")}" placeholder="${isEn() ? "e.g. Give partial credit for correct steps" : "مثال: أعطي نصف الدرجة لو الخطوات صحيحة حتى لو الناتج النهائي فيه غلطة إشارة"}">
-            </div>
-            <div class="switch-row" style="margin-bottom:14px">
-              <span>${t("ai_auto_grade_toggle")}</span>
-              <input type="checkbox" id="ai-auto-chk" ${cfg.autoGradeOnSubmit ? "checked" : ""}>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn btn-gold" style="flex:1" id="ai-save-cfg">💾 ${t("save")}</button>
-              <button class="btn btn-outline" id="ai-test-cfg">${t("ai_test_btn")}</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header"><h3 class="card-title">${t("ai_bulk_grade_card")}</h3></div>
-            <p style="margin:0 0 14px;color:var(--ink-muted);font-size:0.9rem">
-              ${isEn()
-                ? `Currently <strong>${pendingSubs.length}</strong> submission(s) waiting for essay grading.`
-                : `يوجد حالياً <strong>${pendingSubs.length}</strong> تسليم بانتظار تصحيح الأسئلة المقالية.`}
-            </p>
-            <button class="btn btn-primary" style="width:100%" id="ai-grade-all-btn" ${!pendingSubs.length ? "disabled" : ""}>
-              ⚡ ${isEn() ? `Auto-Grade All (${pendingSubs.length})` : `تصحيح الكل بالذكاء الاصطناعي (${pendingSubs.length})`}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      ${gen ? `
-        <div class="card" style="margin-top:18px;border:2px solid var(--gold-500)">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">✨ ${esc(gen.title || (isEn() ? "Generated Exam" : "الامتحان المقترح"))}</h3>
-              <p class="card-subtitle">${esc(gen.unit || "")} • ${(gen.questions || []).length} ${t("questions")}</p>
-            </div>
-            <button class="btn btn-gold" id="ai-send-builder">${t("ai_load_to_builder")}</button>
-          </div>
-          ${(gen.questions || []).map((q, i) => `
-            <div class="grade-q-card">
-              <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap">
-                <strong>${isEn() ? "Q" : "س"}${i + 1}: ${esc(q.text)}</strong>
-                <span class="badge badge-gold">${q.type === "mcq" ? t("mcq") : q.type === "tf" ? t("tf") : t("essay")} • ${q.marks || 2} ${t("marks")}</span>
-              </div>
-              ${(q.options || []).length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">${q.options.map((o, oi) => `<span class="badge ${oi === Number(q.correctIndex) ? "badge-ok" : "badge-teal"}">${oi === Number(q.correctIndex) ? "✓ " : ""}${esc(o)}</span>`).join("")}</div>` : ""}
-              ${q.modelAnswer ? `<div style="font-size:0.84rem;color:var(--ink-muted)"><strong>${isEn() ? "Solution:" : "الحل النموذجي:"}</strong> ${esc(q.modelAnswer)}</div>` : ""}
-            </div>
-          `).join("")}
-        </div>
-      ` : ""}
-    `;
-
-    // File Upload Handling
-    const dz = document.getElementById("ai-dropzone");
-    const fi = document.getElementById("ai-file-input");
-    dz.onclick = () => fi.click();
-    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("drag"); };
-    dz.ondragleave = () => dz.classList.remove("drag");
-    dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("drag"); addAiFiles(e.dataTransfer.files, body); };
-    fi.onchange = () => addAiFiles(fi.files, body);
-    body.querySelectorAll("[data-rm-aifile]").forEach(b => {
-      b.onclick = () => { state.aiFiles.splice(Number(b.dataset.rmAifile), 1); renderAiAgentPage(body); };
-    });
-
-    document.getElementById("ai-save-cfg").onclick = async () => {
-      try {
-        await api.put("/api/teacher/ai/config", {
-          apiKey: document.getElementById("ai-key-inp").value.trim(),
-          model: document.getElementById("ai-model-sel").value,
-          gradingTone: document.getElementById("ai-tone-inp").value.trim(),
-          autoGradeOnSubmit: document.getElementById("ai-auto-chk").checked,
-          defaultLang: getLang()
-        });
-        state.aiConfig = await api.get("/api/teacher/ai/config");
-        toast(isEn() ? "AI settings saved!" : "تم حفظ إعدادات مساعد AI بنجاح!");
-        render();
-      } catch (err) { toast(err.message, "bad"); }
-    };
-
-    document.getElementById("ai-test-cfg").onclick = async () => {
-      const btn = document.getElementById("ai-test-cfg");
-      btn.disabled = true;
-      try {
-        const res = await api.post("/api/teacher/ai/test", {
-          apiKey: document.getElementById("ai-key-inp").value.trim(),
-          model: document.getElementById("ai-model-sel").value
-        });
-        toast(res.message || "Connected!", "ok");
-      } catch (err) { toast(err.message, "bad"); }
-      finally { btn.disabled = false; }
-    };
-
-    document.getElementById("ai-gen-btn").onclick = async () => {
-      const types = [];
-      if (document.getElementById("ai-t-mcq").checked) types.push("mcq");
-      if (document.getElementById("ai-t-tf").checked) types.push("tf");
-      if (document.getElementById("ai-t-essay").checked) types.push("essay");
-      if (!types.length) return toast(isEn() ? "Select at least one question type" : "اختاري نوع سؤال واحد على الأقل", "warn");
-
-      const prompt = document.getElementById("ai-prompt").value.trim();
-      const grade = document.getElementById("ai-grade")?.value || "الصف الأول الثانوي";
-      const count = Number(document.getElementById("ai-count")?.value || 5);
-      const difficulty = document.getElementById("ai-diff")?.value || "medium";
-      const outLang = document.getElementById("ai-outlang")?.value || getLang();
-      if (!prompt && !state.aiFiles.length) {
-        return toast(isEn() ? "Upload a file/image or write a topic" : "ارفعي صورة/ملف أو اكتبي وصف الدرس أولاً", "warn");
-      }
-      state.aiBusy = true;
-      renderAiAgentPage(body);
-      try {
-        const res = await api.post("/api/teacher/ai/generate-exam", {
-          prompt,
-          grade,
-          count,
-          types,
-          difficulty,
-          outLang,
-          files: state.aiFiles
-        });
-        state.aiGenerated = res;
-        state.aiGenerated._grade = grade;
-        toast(isEn() ? `Generated ${(res.questions || []).length} questions!` : `تم توليد ${(res.questions || []).length} سؤال بنجاح! ✨`);
-      } catch (err) {
-        toast(err.message, "bad");
-      } finally {
-        state.aiBusy = false;
-        renderAiAgentPage(body);
-      }
-    };
-
-    const sendBtn = document.getElementById("ai-send-builder");
-    if (sendBtn && gen) {
-      sendBtn.onclick = () => {
-        const total = (gen.questions || []).reduce((s, q) => s + Number(q.marks || 2), 0);
-        state.editingExam = {
-          id: null,
-          title: gen.title || "امتحان جديد بالذكاء الاصطناعي",
-          description: gen.description || "",
-          grade: gen._grade || (state.settings.grades && state.settings.grades[1]) || "الصف الأول الثانوي",
-          unit: gen.unit || "",
-          type: "online",
-          durationMinutes: Math.max(15, (gen.questions || []).length * 4),
-          totalMarks: total,
-          passingMarks: Math.round(total * 0.5 * 2) / 2,
-          status: "draft",
-          shuffleQuestions: false,
-          allowReview: true,
-          questions: (gen.questions || []).map(q => ({
-            id: "q_" + Math.random().toString(36).slice(2, 9),
-            type: q.type || "mcq",
-            text: q.text || "",
-            image: "",
-            options: Array.isArray(q.options) ? q.options : [],
-            correctIndex: Number(q.correctIndex || 0),
-            modelAnswer: q.modelAnswer || "",
-            marks: Number(q.marks || 2)
-          }))
-        };
-        state.page = "builder";
-        toast(isEn() ? "Loaded into Exam Builder!" : "تم تحميل الأسئلة في محرر الامتحانات — راجعيها واضغطي نشر!");
-        render();
-      };
-    }
-
-    document.getElementById("ai-grade-all-btn").onclick = async () => {
-      const btn = document.getElementById("ai-grade-all-btn");
-      btn.disabled = true;
-      btn.textContent = isEn() ? "⏳ Grading all..." : "⏳ جاري التصحيح...";
-      try {
-        const res = await api.post("/api/teacher/ai/grade-all-pending", { lang: getLang() });
-        await loadAllData();
-        toast(isEn() ? `Graded ${res.gradedSubmissions} submission(s)!` : `تم تصحيح ${res.gradedSubmissions} تسليم بالذكاء الاصطناعي! 🤖`);
-        render();
-      } catch (err) {
-        toast(err.message, "bad");
-        btn.disabled = false;
-      }
-    };
-
-    renderMath(body);
-  }
-
-  function addAiFiles(fileList, body) {
-    const files = Array.from(fileList || []).slice(0, 5 - state.aiFiles.length);
-    if (!files.length) return;
-    let remaining = files.length;
-    files.forEach(file => {
-      if (file.size > 6 * 1024 * 1024) {
-        toast((isEn() ? "File too large (max 6MB): " : "الملف كبير جداً (أقصى حجم 6MB): ") + file.name, "bad");
-        remaining--;
-        return;
-      }
-      const isText = /\.(txt|csv|md)$/i.test(file.name) || file.type.startsWith("text/");
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (isText) {
-          state.aiFiles.push({ name: file.name, mimeType: "text/plain", textContent: String(reader.result || "").slice(0, 40000) });
-        } else {
-          state.aiFiles.push({ name: file.name, mimeType: file.type || "image/jpeg", dataUrl: String(reader.result || "") });
-        }
-        remaining--;
-        if (remaining <= 0) renderAiAgentPage(body);
-      };
-      if (isText) reader.readAsText(file, "UTF-8");
-      else reader.readAsDataURL(file);
-    });
-  }
 
   // ==================== STUDENTS MANAGER ====================
 
