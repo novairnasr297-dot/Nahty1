@@ -2,8 +2,7 @@ import { randomInt } from "node:crypto";
 import { exams } from "./_exams.js";
 import { grades } from "./_grades.js";
 import { notifyParent } from "./_whatsapp.js";
-import { extras, load, gradeSubmission, setOidc } from "./_ai.js";
-export const config = { maxDuration: 60 };
+import { extras, load } from "./_ai.js";
 const URL_ = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SERVICE_KEY;
 
 class Fail extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -98,14 +97,7 @@ async function route(req) {
   const more = await extras({ me, m, b, path, sb, eq, out, Fail });
   if (more) return more;
   const result = await exams({ me, m, b, path, sb, eq, Fail });
-  if (result) {
-    // تصحيح مبدئي للمقالي لو مفعّل؛ فشله لا يضيّع التسليم
-    if (path.endsWith("/submit") && result.submission?.status === "pending_review" && (await load(sb, "ai")).autoGradeOnSubmit) {
-      const [sub] = await sb("/rest/v1/submissions?" + eq("id", result.submission.id));
-      await gradeSubmission({ sb, eq, Fail }, sub, "ar", false).catch(() => {});
-    }
-    return result;
-  }
+  if (result) return result;
   const extra = await grades({ me, m, b, path, query: req.query, sb, eq, out, Fail });
   if (extra) return extra;
   if (root === "teacher") {
@@ -132,7 +124,6 @@ async function route(req) {
 }
 
 export default async function handler(req, res) {
-  setOidc(req.headers["x-vercel-oidc-token"]);
   try {
     if (!URL_ || !KEY) throw new Fail(500, "أضف SUPABASE_URL و SUPABASE_SERVICE_KEY في إعدادات Vercel");
     res.status(200).json(await route(req));
