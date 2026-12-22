@@ -124,13 +124,6 @@
                 </div>
                 <button class="btn btn-primary btn-lg" style="width:100%;margin-top:6px" type="submit">${t("enter_platform")}</button>
               </form>
-              <div class="demo-box">
-                <strong>${t("demo_account")}</strong><br>
-                ${t("stu_code")}: <code>QM-1001</code> &nbsp;|&nbsp; ${t("password")}: <code>123456</code>
-                <div style="margin-top:8px">
-                  <button type="button" class="btn btn-gold btn-sm" id="fill-demo-stu">${t("autofill_demo")}</button>
-                </div>
-              </div>
             ` : `
               <form id="register-form">
                 <div class="field">
@@ -184,13 +177,6 @@
       box.style.display = "block";
     };
 
-    const fillBtn = document.getElementById("fill-demo-stu");
-    if (fillBtn) {
-      fillBtn.onclick = () => {
-        document.getElementById("login-id").value = "QM-1001";
-        document.getElementById("login-pw").value = "123456";
-      };
-    }
 
     const loginForm = document.getElementById("login-form");
     if (loginForm) {
