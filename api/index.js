@@ -1,7 +1,8 @@
 import { randomInt } from "node:crypto";
 import { exams } from "./_exams.js";
 import { grades } from "./_grades.js";
-import { extras, load, gradeSubmission } from "./_ai.js";
+import { notifyParent } from "./_whatsapp.js";
+import { extras, load, gradeSubmission, setOidc } from "./_ai.js";
 export const config = { maxDuration: 60 };
 const URL_ = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SERVICE_KEY;
 
@@ -17,6 +18,9 @@ async function sb(path, method = "GET", body, token, prefer) {
   });
   const data = await r.json().catch(() => null);
   if (!r.ok) throw new Fail(r.status, data?.msg || data?.message || "خطأ في قاعدة البيانات");
+  // أي درجة تتحفظ نهائياً تتبعت لولي الأمر؛ فشل الإرسال لا يوقف الحفظ
+  if (path.startsWith("/rest/v1/submissions") && body?.status === "graded" && data?.[0])
+    await notifyParent(sb, data[0]).catch((e) => console.error("WhatsApp:", e.message));
   return data;
 }
 const profiles = (q) => sb("/rest/v1/profiles?" + q);
@@ -128,6 +132,7 @@ async function route(req) {
 }
 
 export default async function handler(req, res) {
+  setOidc(req.headers["x-vercel-oidc-token"]);
   try {
     if (!URL_ || !KEY) throw new Fail(500, "أضف SUPABASE_URL و SUPABASE_SERVICE_KEY في إعدادات Vercel");
     res.status(200).json(await route(req));

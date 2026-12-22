@@ -9,16 +9,45 @@ async function config(sb) {
   return { ...c, model, apiKey: c.apiKey || process.env.GEMINI_API_KEY || "" };
 }
 
+// بدون مفتاح: Vercel AI Gateway بتوكن المشروع (OIDC) اللي Vercel بيبعته مع كل طلب
+let oidc = process.env.VERCEL_OIDC_TOKEN || "";
+export const setOidc = (t) => { if (t) oidc = t; };
+
+async function askGateway(parts, Fail) {
+  if (!oidc) throw new Fail(400, "الذكاء الاصطناعي المدمج غير مفعّل على Vercel");
+  const content = parts.map((p) => {
+    if (!p.inline_data) return { type: "text", text: p.text };
+    const url = `data:${p.inline_data.mime_type};base64,${p.inline_data.data}`;
+    return p.inline_data.mime_type.startsWith("image/") ? { type: "image_url", image_url: { url } }
+      : { type: "file", file: { filename: "attachment.pdf", file_data: url } };
+  });
+  let message = "";
+  for (const model of [process.env.AI_GATEWAY_MODEL, "google/gemini-3.1-flash-lite", "google/gemini-2.5-flash"].filter(Boolean)) {
+    const r = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + oidc },
+      body: JSON.stringify({ model, messages: [{ role: "user", content }] }) });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok) return data.choices?.[0]?.message?.content || "";
+    message = data.error?.message || String(r.status);
+    if (![403, 404].includes(r.status)) break;
+  }
+  throw new Fail(400, "خطأ من الذكاء الاصطناعي: " + message);
+}
+
+const parse = (text, Fail) => {
+  try { return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); }
+  catch { throw new Fail(400, "رد الذكاء الاصطناعي غير واضح، جربي مرة أخرى"); }
+};
+
 async function ask(cfg, parts, Fail) {
-  if (!cfg.apiKey) throw new Fail(400, "مفتاح Gemini API غير مضبوط. أدخليه من صفحة مساعد AI أولاً.");
+  if (!cfg.apiKey) return parse(await askGateway(parts, Fail), Fail);
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`, {
     method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.apiKey },
     body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } }) });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Fail(400, "خطأ من Gemini: " + (data.error?.message || r.status));
   const text = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
-  try { return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); }
-  catch { throw new Fail(400, "رد الذكاء الاصطناعي غير واضح، جربي مرة أخرى"); }
+  return parse(text, Fail);
 }
 
 async function gradeOne(cfg, q, Fail) {
@@ -94,7 +123,7 @@ export async function extras(ctx) {
       await save(sb, "ai", c);
     }
     const { apiKey, ...c } = await config(sb);
-    return { ok: true, ...c, configured: !!apiKey, apiKeyMasked: apiKey ? "••••" + apiKey.slice(-4) : "" };
+    return { ok: true, ...c, configured: !!(apiKey || oidc), apiKeyMasked: apiKey ? "••••" + apiKey.slice(-4) : "" };
   }
   const cfg = await config(sb);
   if (a === "test") {
