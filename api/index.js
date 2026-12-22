@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { exams } from "./_exams.js";
 const URL_ = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SERVICE_KEY;
 
 class Fail extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -78,6 +79,8 @@ async function route(req) {
   const me = await auth(req);
   if (path === "auth/me") return { user: out(me) };
   const [root, section, id] = path.split("/");
+  const result = await exams({ me, m, b, path, sb, eq, Fail });
+  if (result) return result;
   // بيانات فارغة مؤقتة لحد المراحل الجاية، عشان اللوحة تفتح
   if (m === "GET") {
     if (path === "announcements") return { announcements: [] };
