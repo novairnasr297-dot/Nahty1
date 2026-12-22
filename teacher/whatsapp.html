@@ -32,7 +32,7 @@ async function load() {
     if (!to) { card.append(el("small", "مفيش رقم ولي أمر، ضيفيه من صفحة الطلبة")); return card; }
     const a = el("a", "ابعتي على واتساب");
     a.target = "_blank"; a.rel = "noopener";
-    a.href = `https://wa.me/${to}?text=` + encodeURIComponent(`السلام عليكم، نتيجة الطالب ${x.studentName} في امتحان ${x.examTitle}: ${x.totalScore} من ${x.maxScore}. مع تحيات ميس إيمان.`);
+    a.href = `https://wa.me/${to}?text=` + encodeURIComponent(`${new Date().getHours() < 12 ? "صباح الخير" : "مساء الخير"}، نتيجة الطالب ${x.studentName} في امتحان ${x.examTitle}: ${x.totalScore} من ${x.maxScore}. مع تحيات ميس إيمان.`);
     a.onclick = () => { sent.push(x.id + ":" + x.totalScore); localStorage.setItem(KEY, JSON.stringify(sent)); setTimeout(load, 500); };
     card.append(a); return card;
   }));
