@@ -70,6 +70,18 @@
     renderAuth();
   }
 
+  // تحديث تلقائي للوحة والدرجات كل 10 ثواني، من غير ما يقطع الكتابة
+  setInterval(async () => {
+    const modal = document.getElementById("modal-root");
+    if (!state.user || document.hidden || !["dashboard", "grades"].includes(state.page)) return;
+    if ((modal && modal.innerHTML.trim()) || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) return;
+    try {
+      const before = JSON.stringify(state.submissions);
+      await loadAllData();
+      if (before !== JSON.stringify(state.submissions)) render();
+    } catch {}
+  }, 10000);
+
   async function loadAllData() {
     const [dash, exRes, stuRes, subRes, annRes, setRes, aiRes] = await Promise.all([
       api.get("/api/teacher/dashboard"),
