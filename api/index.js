@@ -1,14 +1,16 @@
 import { randomInt } from "node:crypto";
 import { exams } from "./_exams.js";
 import { grades } from "./_grades.js";
+import { extras, load, gradeSubmission } from "./_ai.js";
+export const config = { maxDuration: 60 };
 const URL_ = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SERVICE_KEY;
 
 class Fail extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
-async function sb(path, method = "GET", body, token) {
+async function sb(path, method = "GET", body, token, prefer) {
   const r = await fetch(URL_ + path, {
     method,
-    headers: { apikey: KEY, "Content-Type": "application/json", Prefer: "return=representation",
+    headers: { apikey: KEY, "Content-Type": "application/json", Prefer: ["return=representation", prefer].filter(Boolean).join(","),
       // مفاتيح sb_secret_ ليست JWT، فلا تُرسل في Authorization
       ...(token || KEY.startsWith("eyJ") ? { Authorization: "Bearer " + (token || KEY) } : {}) },
     body: body ? JSON.stringify(body) : undefined
@@ -65,13 +67,18 @@ async function auth(req) {
   return p;
 }
 
+const base = {
+    platformName: "Queen of Math", teacherName: "Mrs Eman Adel",
+    grades: ["الصف الأول الابتدائي", "الصف الثاني الابتدائي", "الصف الثالث الابتدائي", "الصف الرابع الابتدائي", "الصف الخامس الابتدائي", "الصف السادس الابتدائي", "الصف الأول الإعدادي", "الصف الثاني الإعدادي", "الصف الثالث الإعدادي", "الصف الأول الثانوي", "الصف الثاني الثانوي", "الصف الثالث الثانوي"],
+    groups: ["مجموعة السبت والثلاثاء 4 م", "مجموعة الأحد والأربعاء 6 م", "مجموعة الاثنين والخميس 5 م", "أونلاين فقط"]
+};
+
 async function route(req) {
   const path = String(req.query.p || ""), m = req.method, b = req.body || {};
   if (path === "health") return { ok: true };
   if (path === "settings/public") return {
-    platformName: "Queen of Math", teacherName: "Mrs Eman Adel",
-    grades: ["الصف الأول الابتدائي", "الصف الثاني الابتدائي", "الصف الثالث الابتدائي", "الصف الرابع الابتدائي", "الصف الخامس الابتدائي", "الصف السادس الابتدائي", "الصف الأول الإعدادي", "الصف الثاني الإعدادي", "الصف الثالث الإعدادي", "الصف الأول الثانوي", "الصف الثاني الثانوي", "الصف الثالث الثانوي"],
-    groups: ["مجموعة السبت والثلاثاء 4 م", "مجموعة الأحد والأربعاء 6 م", "مجموعة الاثنين والخميس 5 م", "أونلاين فقط"]
+    ...base,
+    ...(await load(sb, "platform").catch(() => ({})))
   };
   if (path === "auth/register" && m === "POST") {
     checkPw(b.password);
@@ -84,8 +91,17 @@ async function route(req) {
   const me = await auth(req);
   if (path === "auth/me") return { user: out(me) };
   const [root, section, id] = path.split("/");
+  const more = await extras({ me, m, b, path, sb, eq, out, Fail });
+  if (more) return more;
   const result = await exams({ me, m, b, path, sb, eq, Fail });
-  if (result) return result;
+  if (result) {
+    // تصحيح مبدئي للمقالي لو مفعّل؛ فشله لا يضيّع التسليم
+    if (path.endsWith("/submit") && result.submission?.status === "pending_review" && (await load(sb, "ai")).autoGradeOnSubmit) {
+      const [sub] = await sb("/rest/v1/submissions?" + eq("id", result.submission.id));
+      await gradeSubmission({ sb, eq, Fail }, sub, "ar", false).catch(() => {});
+    }
+    return result;
+  }
   const extra = await grades({ me, m, b, path, query: req.query, sb, eq, out, Fail });
   if (extra) return extra;
   if (root === "teacher") {
