@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الواجب | Queen of Math</title>
+<style>
+body{font-family:Tahoma,sans-serif;background:#1c4b50;margin:0;padding:16px}
+main{max-width:600px;margin:auto;background:#f8f1da;color:#1c4b50;border:4px solid #c9a654;border-radius:20px;padding:16px}
+.card{background:#fff;border:2px solid #c9a654;border-radius:10px;padding:12px;margin:10px 0}
+input,textarea,select,button{font:inherit;width:100%;box-sizing:border-box;padding:9px;margin:4px 0;border:2px solid #c9a654;border-radius:8px}
+button{background:#1c4b50;color:#fff;cursor:pointer}img{max-width:100%}p{white-space:pre-wrap}
+</style></head><body><main>
+<a id="back" href="/">رجوع</a><h1>الواجب</h1><p id="msg" role="status"></p>
+<section id="new" hidden>
+<input id="title" placeholder="عنوان الواجب"><textarea id="details" placeholder="المطلوب"></textarea>
+<select id="grade"></select><label>آخر ميعاد <input id="due" type="date"></label><button id="add">نزّلي الواجب</button>
+</section>
+<div id="list"></div>
+</main><script src="/homework.js"></script></body></html>
