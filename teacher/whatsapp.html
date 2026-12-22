@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إرسال النتايج لأولياء الأمور</title>
+<style>
+body{font-family:Tahoma,sans-serif;background:#1c4b50;margin:0;padding:16px}
+main{max-width:600px;margin:auto;background:#f8f1da;color:#1c4b50;border:4px solid #c9a654;border-radius:20px;padding:16px}
+.card{background:#fff;border:2px solid #c9a654;border-radius:10px;padding:10px;margin:8px 0}
+a{color:#1c4b50;font-weight:700}.card a{display:inline-block;background:#1c4b50;color:#fff;border-radius:20px;padding:8px 18px;text-decoration:none;margin-top:6px}
+</style></head><body><main>
+<a href="/teacher/">رجوع للوحة</a>
+<h1>نتايج لسه ما اتبعتتش</h1>
+<p id="msg" role="status">بيحمّل...</p><div id="list"></div>
+</main><script>
+const KEY = "qm_wa_sent";
+const sent = JSON.parse(localStorage.getItem(KEY) || "[]");
+const msg = document.getElementById("msg"), list = document.getElementById("list");
+const phone = (p) => {
+  const n = String(p || "").replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 1632).replace(/\D/g, "").replace(/^00/, "");
+  return /^01\d{9}$/.test(n) ? "2" + n : n;
+};
+const el = (tag, text) => { const e = document.createElement(tag); e.textContent = text || ""; return e; };
+async function load() {
+  const r = await fetch("/api/teacher/submissions", { headers: { Authorization: "Bearer " + (localStorage.getItem("qm_teacher_token") || "") } });
+  if (!r.ok) { msg.textContent = "سجّلي الدخول من اللوحة الأول"; list.replaceChildren(); return; }
+  const rows = (await r.json()).submissions.filter((x) => x.status === "graded" && !sent.includes(x.id + ":" + x.totalScore));
+  msg.textContent = rows.length ? `${rows.length} نتيجة` : "مفيش نتايج جديدة";
+  list.replaceChildren(...rows.map((x) => {
+    const card = el("div"); card.className = "card";
+    card.append(el("div", `${x.studentName} - ${x.examTitle}: ${x.totalScore} من ${x.maxScore}`));
+    const to = phone(x.parentPhone);
+    if (!to) { card.append(el("small", "مفيش رقم ولي أمر، ضيفيه من صفحة الطلبة")); return card; }
+    const a = el("a", "ابعتي على واتساب");
+    a.target = "_blank"; a.rel = "noopener";
+    a.href = `https://wa.me/${to}?text=` + encodeURIComponent(`السلام عليكم، نتيجة الطالب ${x.studentName} في امتحان ${x.examTitle}: ${x.totalScore} من ${x.maxScore}. مع تحيات ميس إيمان.`);
+    a.onclick = () => { sent.push(x.id + ":" + x.totalScore); localStorage.setItem(KEY, JSON.stringify(sent)); setTimeout(load, 500); };
+    card.append(a); return card;
+  }));
+}
+load();
+setInterval(load, 15000);
+</script></body></html>
