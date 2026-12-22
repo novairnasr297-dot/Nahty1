@@ -68,7 +68,11 @@ async function auth(req) {
 async function route(req) {
   const path = String(req.query.p || ""), m = req.method, b = req.body || {};
   if (path === "health") return { ok: true };
-  if (path === "settings/public") return {};
+  if (path === "settings/public") return {
+    platformName: "Queen of Math", teacherName: "Mrs Eman Adel",
+    grades: ["الصف الثالث الإعدادي", "الصف الأول الثانوي", "الصف الثاني الثانوي", "الصف الثالث الثانوي"],
+    groups: ["مجموعة السبت والثلاثاء 4 م", "مجموعة الأحد والأربعاء 6 م", "مجموعة الاثنين والخميس 5 م", "أونلاين فقط"]
+  };
   if (path === "auth/register" && m === "POST") {
     checkPw(b.password);
     if (!s(b.email).includes("@")) throw new Fail(400, "الرجاء إدخال بريد إلكتروني صحيح");
