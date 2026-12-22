@@ -1,0 +1,146 @@
+/* Teacher Portal — Queen of Math Admin Styles */
+
+.quick-banner {
+  background: linear-gradient(125deg, var(--teal-950), var(--teal-800) 65%, #1d5d66);
+  color: #fff;
+  border-radius: var(--radius-xl);
+  padding: 24px 26px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  border: 1px solid rgba(216, 181, 99, 0.35);
+  box-shadow: var(--shadow-md);
+}
+.quick-banner h2 { margin: 0 0 5px; font-size: 1.4rem; font-weight: 900; color: var(--gold-300); }
+.quick-banner p { margin: 0; font-size: 0.9rem; color: rgba(255, 255, 255, 0.84); }
+.quick-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+
+.t-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 0.65fr;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.toolbar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Exam Builder */
+.builder-layout {
+  display: grid;
+  grid-template-columns: 1fr 310px;
+  gap: 20px;
+  align-items: start;
+}
+.q-editor-card {
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-right: 4px solid var(--teal-700);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.q-editor-card.essay { border-right-color: var(--gold-500); }
+.q-editor-card.tf { border-right-color: var(--info); }
+.q-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.math-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+.math-chip {
+  background: var(--gold-50);
+  border: 1px solid rgba(198, 160, 75, 0.45);
+  color: var(--teal-900);
+  border-radius: 7px;
+  padding: 3px 9px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  direction: ltr;
+}
+[data-theme="dark"] .math-chip { color: var(--gold-300); }
+.math-chip:hover { background: var(--gold-100); border-color: var(--gold-500); }
+
+.math-preview {
+  background: var(--teal-50);
+  border: 1px dashed var(--teal-600);
+  border-radius: 10px;
+  padding: 9px 13px;
+  margin-top: 6px;
+  font-size: 0.94rem;
+  min-height: 36px;
+}
+.opt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.opt-row input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ok);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.switch-row:last-child { border-bottom: 0; }
+.switch-row input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--teal-800);
+  cursor: pointer;
+}
+
+.grade-q-card {
+  background: var(--surface-2);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 15px;
+  margin-bottom: 13px;
+}
+.grade-q-card.pending {
+  border-color: var(--warn);
+  background: var(--warn-bg);
+}
+.wa-link {
+  color: var(--ok);
+  font-weight: 800;
+  font-size: 0.82rem;
+}
+.wa-link:hover { text-decoration: underline; }
+
+@media (max-width: 1050px) {
+  .t-grid, .builder-layout { grid-template-columns: 1fr; }
+}
