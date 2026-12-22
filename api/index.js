@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { exams } from "./_exams.js";
 import { grades } from "./_grades.js";
 import { notifyParent } from "./_whatsapp.js";
+import { homework } from "./_homework.js";
 import { extras, load } from "./_ai.js";
 const URL_ = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SERVICE_KEY;
 
@@ -96,6 +97,8 @@ async function route(req) {
   const [root, section, id] = path.split("/");
   const more = await extras({ me, m, b, path, sb, eq, out, Fail });
   if (more) return more;
+  const hw = await homework({ me, m, b, path, sb, eq, Fail });
+  if (hw) return hw;
   const result = await exams({ me, m, b, path, sb, eq, Fail });
   if (result) return result;
   const extra = await grades({ me, m, b, path, query: req.query, sb, eq, out, Fail });
