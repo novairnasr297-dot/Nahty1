@@ -6,7 +6,7 @@ const newId = (p) => p + randomUUID().slice(0, 12);
 const map = { title: "title", description: "description", grade: "grade", unit: "unit", type: "type", durationMinutes: "duration_minutes",
   totalMarks: "total_marks", passingMarks: "passing_marks", status: "status", shuffleQuestions: "shuffle_questions",
   allowReview: "allow_review", availableUntil: "available_until", questions: "questions", createdAt: "created_at", updatedAt: "updated_at" };
-const toExam = (r) => ({ id: r.id, ...Object.fromEntries(Object.entries(map).map(([k, c]) => [k, k.endsWith("Marks") ? Number(r[c]) : r[c]])) });
+export const toExam = (r) => ({ id: r.id, ...Object.fromEntries(Object.entries(map).map(([k, c]) => [k, k.endsWith("Marks") ? Number(r[c]) : r[c]])) });
 const toRow = (e) => Object.fromEntries(Object.entries(map).filter(([k]) => k in e).map(([k, c]) => [c, e[k]]));
 
 function normalize(old, b, Fail) {
@@ -27,7 +27,7 @@ function normalize(old, b, Fail) {
   return e;
 }
 
-const toSub = (x, exam) => ({ id: x.id, examId: x.exam_id, studentId: x.student_id, examTitle: exam?.title || "امتحان محذوف",
+export const toSub = (x, exam) => ({ id: x.id, examId: x.exam_id, studentId: x.student_id, examTitle: exam?.title || "امتحان محذوف",
   examUnit: exam?.unit || "", examType: exam?.type || "online", status: x.status, autoScore: Number(x.auto_score),
   manualBonus: Number(x.manual_bonus), totalScore: Number(x.total_score), maxScore: Number(x.max_score), percentage: Number(x.percentage),
   passed: x.passed, teacherFeedback: x.teacher_feedback, isOffline: x.is_offline, timeSpentSeconds: x.time_spent_seconds,

@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import { exams } from "./_exams.js";
+import { grades } from "./_grades.js";
 const URL_ = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SERVICE_KEY;
 
 class Fail extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -81,20 +82,8 @@ async function route(req) {
   const [root, section, id] = path.split("/");
   const result = await exams({ me, m, b, path, sb, eq, Fail });
   if (result) return result;
-  // بيانات فارغة مؤقتة لحد المراحل الجاية، عشان اللوحة تفتح
-  if (m === "GET") {
-    if (path === "announcements") return { announcements: [] };
-    if (path === "leaderboard") return { leaderboard: [] };
-    if (path === "teacher/dashboard" && me.role === "teacher") {
-      const st = await profiles("role=eq.student&select=active");
-      return { stats: { totalStudents: st.length, activeStudents: st.filter((x) => x.active).length }, examPerformance: [], recentSubmissions: [], topStudents: [] };
-    }
-    if (path === "teacher/exams" && me.role === "teacher") return { exams: [] };
-    if (path === "teacher/submissions" && me.role === "teacher") return { submissions: [] };
-    if (path === "student/dashboard") return { student: out(me), stats: {}, progressTrend: [], topStudents: [] };
-    if (path === "student/exams") return { exams: [] };
-    if (path === "student/submissions") return { submissions: [] };
-  }
+  const extra = await grades({ me, m, b, path, query: req.query, sb, eq, out, Fail });
+  if (extra) return extra;
   if (root === "teacher") {
     if (me.role !== "teacher") throw new Fail(403, "للمدرّسة فقط");
     if (section === "students") {
