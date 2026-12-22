@@ -6,7 +6,9 @@ class Fail extends Error { constructor(status, msg) { super(msg); this.status = 
 async function sb(path, method = "GET", body, token) {
   const r = await fetch(URL_ + path, {
     method,
-    headers: { apikey: KEY, Authorization: "Bearer " + (token || KEY), "Content-Type": "application/json", Prefer: "return=representation" },
+    headers: { apikey: KEY, "Content-Type": "application/json", Prefer: "return=representation",
+      // مفاتيح sb_secret_ ليست JWT، فلا تُرسل في Authorization
+      ...(token || KEY.startsWith("eyJ") ? { Authorization: "Bearer " + (token || KEY) } : {}) },
     body: body ? JSON.stringify(body) : undefined
   });
   const data = await r.json().catch(() => null);
@@ -76,6 +78,20 @@ async function route(req) {
   const me = await auth(req);
   if (path === "auth/me") return { user: out(me) };
   const [root, section, id] = path.split("/");
+  // بيانات فارغة مؤقتة لحد المراحل الجاية، عشان اللوحة تفتح
+  if (m === "GET") {
+    if (path === "announcements") return { announcements: [] };
+    if (path === "leaderboard") return { leaderboard: [] };
+    if (path === "teacher/dashboard" && me.role === "teacher") {
+      const st = await profiles("role=eq.student&select=active");
+      return { stats: { totalStudents: st.length, activeStudents: st.filter((x) => x.active).length }, examPerformance: [], recentSubmissions: [], topStudents: [] };
+    }
+    if (path === "teacher/exams" && me.role === "teacher") return { exams: [] };
+    if (path === "teacher/submissions" && me.role === "teacher") return { submissions: [] };
+    if (path === "student/dashboard") return { student: out(me), stats: {}, progressTrend: [], topStudents: [] };
+    if (path === "student/exams") return { exams: [] };
+    if (path === "student/submissions") return { submissions: [] };
+  }
   if (root === "teacher") {
     if (me.role !== "teacher") throw new Fail(403, "للمدرّسة فقط");
     if (section === "students") {
