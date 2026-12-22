@@ -308,7 +308,7 @@
     `;
 
     const body = document.getElementById("page-body");
-    if (state.page === "dashboard") renderDashboard(body);
+    if (state.page === "dashboard") { renderDashboard(body); addHomeworkCard(body); }
     else if (state.page === "exams") renderExamsPage(body);
     else if (state.page === "grades") renderGradesPage(body);
     else if (state.page === "leaderboard") renderLeaderboardPage(body);
@@ -348,6 +348,19 @@
   }
 
   // ==================== DASHBOARD (BASSTHALK-STYLE) ====================
+
+  function addHomeworkCard(body) {
+    const card = document.createElement("a");
+    card.href = "/homework.html";
+    card.className = "quick-homework";
+    card.style.cssText = "display:block;margin-bottom:18px;padding:18px 20px;border-radius:16px;background:#c9a654;color:#1c4b50;font-weight:800;text-decoration:none";
+    card.textContent = "📚 الواجب";
+    body.prepend(card);
+    api.get("/api/homework").then(({ homework }) => {
+      const n = homework.reduce((t, h) => t + (h.answers.length ? 0 : 1), 0);
+      card.textContent = "📚 الواجب — " + (n ? n + " لسه ما سلمتوش" : "مفيش حاجة مطلوبة");
+    }).catch(() => {});
+  }
 
   function renderDashboard(body) {
     const u = state.user;
