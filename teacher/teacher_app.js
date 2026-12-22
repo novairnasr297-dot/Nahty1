@@ -267,7 +267,7 @@
     `;
 
     const body = document.getElementById("page-body");
-    if (state.page === "dashboard") renderDashboard(body);
+    if (state.page === "dashboard") { renderDashboard(body); addHomeworkCard(body); }
     else if (state.page === "exams") renderExamsPage(body);
     else if (state.page === "builder") renderBuilderPage(body);
     else if (state.page === "grades") renderGradesPage(body);
@@ -310,6 +310,19 @@
   }
 
   // ==================== DASHBOARD ====================
+
+  function addHomeworkCard(body) {
+    const card = document.createElement("a");
+    card.href = "/teacher/homework.html";
+    card.className = "quick-homework";
+    card.style.cssText = "display:block;margin-bottom:18px;padding:18px 20px;border-radius:16px;background:#c9a654;color:#1c4b50;font-weight:800;text-decoration:none";
+    card.textContent = "📚 الواجب";
+    body.prepend(card);
+    api.get("/api/homework").then(({ homework }) => {
+      const n = homework.reduce((t, h) => t + h.answers.filter((a) => !a.score).length, 0);
+      card.textContent = "📚 الواجب — " + (n ? n + " تسليم مستني تصحيح" : "مفيش تسليمات جديدة");
+    }).catch(() => {});
+  }
 
   function renderDashboard(body) {
     const d = state.dashboard || { stats: {}, examPerformance: [], recentSubmissions: [], topStudents: [] };
